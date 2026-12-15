@@ -1,0 +1,40 @@
+name: Import verified v7 media
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-v7.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and commit release media
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/v7.sha256" <<'SUMS'
+          39711d6c8505e55d1315573d58d655fa5290ac4931e366f857b520bcc26269ba  assets/archer-alt.jpg
+          ba0ec5d037d9bcc5ac11acd81f99edc585ecd779dac25058ef1fde9ab07deb54  assets/archer.jpg
+          fd4c7a8f511ea628aa0d86b0b98aa20bc8c3a9f924f4ceb54b9924d8e11f2344  assets/archer.mp4
+          93339f87d3760710976e177a53e70e8f96eb93b51b92466ce4a62ee169100de5  assets/leo-coat.jpg
+          34b775e7d860e232b270108a1fce1f3362658af10da77fa8dbc704629f832174  assets/leo-smile.jpg
+          6dd29a515d920b0f22de5389441a6efed5258296b31473fb46287f7eb1780926  assets/leo-white.jpg
+          96e449a84511c58966f6b0c7b2b33f670822e85ce36aeca835ed7cf7e8e7f268  assets/museum-alt.jpg
+          cdd50a6a8660690a7ca9498546a1f020d4f76ded4cbd1672c3af60de21296115  assets/museum.jpg
+          6aa61ba9655296c9fc5542e802628eeadae5d8e25491cad6853b8e710d815875  assets/museum.mp4
+          333a649e71a87f8a740ac2611b2224e638ad113482f38d2eb1ac5c30702c38a3  assets/village.jpg
+          3f5282504de00407a6dbc367b3c5e33ff6f2777a92800b842f6183f8f64a1123  assets/village.mp4
+          SUMS
+          while read -r digest path; do
+            curl --fail --silent --show-error --retry 2 "https://leo-liang-games.bonnymyna26.chatgpt.site/$path" -o "$path"
+          done < "$RUNNER_TEMP/v7.sha256"
+          sha256sum --check "$RUNNER_TEMP/v7.sha256"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          awk '{print $2}' "$RUNNER_TEMP/v7.sha256" | xargs git add --
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish verified v7 photos and videos'
+          git push origin HEAD:main
